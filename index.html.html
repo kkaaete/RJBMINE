@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambimec Mining OS Pro - Gestão Completa</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        .glass { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased">
+
+    <!-- OVERLAY DE SENHA -->
+    <div id="auth-overlay" class="fixed inset-0 z-[100] glass flex items-center justify-center">
+        <div class="bg-slate-900 border border-amber-500/30 p-8 rounded-2xl shadow-2xl max-w-sm w-full text-center space-y-4">
+            <div class="bg-amber-500/10 text-amber-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto text-2xl">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2 class="text-xl font-bold text-amber-500">Acesso Restrito</h2>
+            <p class="text-sm text-slate-400">Digite a senha para acessar o sistema de gestão.</p>
+            <input type="password" id="auth-password" placeholder="Senha de acesso" 
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-center text-lg tracking-widest focus:outline-none focus:border-amber-500 text-slate-100"
+                onkeydown="if(event.key==='Enter') validarSenha()">
+            <button onclick="validarSenha()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 rounded-lg transition-all">
+                Desbloquear Sistema
+            </button>
+            <p id="auth-error" class="text-rose-500 text-xs hidden">Senha incorreta. Tente novamente.</p>
+        </div>
+    </div>
+
+    <!-- MODAL BACKUP -->
+    <div id="modal-backup" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500"><i class="fa-solid fa-database mr-2"></i>Gerenciamento de Dados</h3>
+            <div class="space-y-3">
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Exportar Backup (Copiar dados codificados)</label>
+                    <textarea id="backup-export" readonly class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-400 h-20 font-mono focus:outline-none resize-none"></textarea>
+                    <button onclick="copiarBackup()" class="mt-2 w-full bg-sky-600 hover:bg-sky-500 text-white py-2 rounded-lg text-sm font-bold transition-all">
+                        <i class="fa-solid fa-copy mr-1"></i> Copiar Código de Backup
+                    </button>
+                </div>
+                <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Importar Backup (Colar dados codificados)</label>
+                    <textarea id="backup-import" placeholder="Cole aqui o código de backup..." class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-200 h-20 font-mono focus:outline-none focus:border-amber-500 resize-none"></textarea>
+                    <button onclick="importarBackup()" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-lg text-sm font-bold transition-all">
+                        <i class="fa-solid fa-file-import mr-1"></i> Restaurar Dados
+                    </button>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-backup')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- SIDEBAR -->
+        <aside class="w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between shrink-0">
+            <div class="p-5">
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="bg-amber-500 text-slate-950 p-2 rounded-lg font-bold text-xl tracking-wider">
+                        <i class="fa-solid fa-mountain"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-md leading-none text-amber-500">CAETANO FOTOS</h2>
+                        <span class="text-xs text-slate-400">Mining OS Pro v4.0</span>
+                    </div>
+                </div>
+                <nav class="space-y-1" id="sidebar-nav">
+                    <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg bg-amber-500 text-slate-950 transition-colors">
+                        <i class="fa-solid fa-chart-line w-5"></i> Painel de Controle
+                    </button>
+                    <button onclick="switchTab('maquinas')" id="btn-maquinas" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors">
+                        <i class="fa-solid fa-truck-monster w-5"></i> Gestão de Frota
+                    </button>
+                    <button onclick="switchTab('equipe')" id="btn-equipe" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors">
+                        <i class="fa-solid fa-users-gear w-5"></i> Mão de Obra
+                    </button>
+                    <button onclick="switchTab('logistica')" id="btn-logistica" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors">
+                        <i class="fa-solid fa-route w-5"></i> Logística & Fretes
+                    </button>
+                    <button onclick="switchTab('clientes')" id="btn-clientes" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors">
+                        <i class="fa-solid fa-handshake w-5"></i> Clientes & Entregas
+                    </button>
+                    <button onclick="switchTab('aluguel')" id="btn-aluguel" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors">
+                        <i class="fa-solid fa-building w-5"></i> Aluguel Fixo/Variável
+                    </button>
+                    <button onclick="switchTab('emprestimos')" id="btn-emprestimos" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors">
+                        <i class="fa-solid fa-money-bill-transfer w-5"></i> Empréstimos
+                    </button>
+                    <button onclick="switchTab('despesas')" id="btn-despesas" class="tab-btn w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg text-slate-400 hover:bg-slate-800 hover:text-slate-100 transition-colors">
+                        <i class="fa-solid fa-file-invoice-dollar w-5"></i> Despesas Gerais
+                    </button>
+                </nav>
+            </div>
+            <div class="p-5 border-t border-slate-800 space-y-3">
+                <button onclick="openModal('modal-backup')" class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-amber-500 px-3 py-2 rounded-lg text-xs font-bold transition-colors">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Backup / Restaurar
+                </button>
+                <div class="text-xs text-slate-500 text-center">
+                    &copy; 2026 Operação Rio Pardo<br>
+                    <span class="text-[10px] text-slate-600">Dados salvos automaticamente</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="flex-1 flex flex-col overflow-y-auto bg-slate-950 p-8">
+            <div id="toast" class="hidden fixed bottom-5 right-5 bg-emerald-500 text-slate-950 px-4 py-3 rounded-lg shadow-xl font-semibold flex items-center gap-2 z-50 transition-all">
+                <i class="fa-solid fa-circle-check"></i>
+                <span id="toast-message">Atualizado com sucesso!</span>
+            </div>
+
+            <!-- TAB: DASHBOARD -->
+            <section id="tab-dashboard" class="tab-content space-y-6 fade-in">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-800 pb-4 gap-4">
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Painel de Controle e Simulação</h1>
+                        <p class="text-sm text-slate-400">Gerencie a escala produtiva, valores de mercado e acompanhe os indicadores em tempo real.</p>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl w-full md:w-auto min-w-[320px]">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-bold text-amber-500 uppercase tracking-wider"><i class="fa-solid fa-sliders mr-1"></i> Escala de Produção</span>
+                            <span id="txt-escala" class="bg-amber-500/20 text-amber-400 font-extrabold text-sm px-2.5 py-0.5 rounded border border-amber-500/30">100% (Normal)</span>
+                        </div>
+                        <input type="range" id="slider-escala" min="50" max="200" value="100" step="5" oninput="ajustarEscala(this.value)" class="w-full accent-amber-500 cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                            <span>Mínima (50%)</span><span>Normal (100%)</span><span>Máxima (200%)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-gradient-to-br from-slate-900 to-slate-950 p-5 rounded-xl border border-slate-800 shadow-xl">
+                        <span class="text-xs text-slate-400 font-semibold uppercase">Minério Final Comercial</span>
+                        <p class="text-2xl font-extrabold text-amber-500 mt-1" id="res-prod-liquida">0,00 t</p>
+                        <span class="text-[10px] text-slate-500 block mt-1" id="res-rejeito-total">Rejeito gerado: 0 t</span>
+                    </div>
+                    <div class="bg-gradient-to-br from-slate-900 to-slate-950 p-5 rounded-xl border border-slate-800 shadow-xl">
+                        <span class="text-xs text-slate-400 font-semibold uppercase">Custo Operacional Diário</span>
+                        <p class="text-2xl font-extrabold text-rose-500 mt-1" id="res-custo-total">R$ 0,00</p>
+                        <span class="text-[10px] text-slate-500 block mt-1" id="res-custo-por-ton">Custo por Ton: R$ 0,00/t</span>
+                    </div>
+                    <div class="bg-gradient-to-br from-slate-900 to-slate-950 p-5 rounded-xl border border-slate-800 shadow-xl">
+                        <span class="text-xs text-slate-400 font-semibold uppercase">Faturamento Diário</span>
+                        <p class="text-2xl font-extrabold text-emerald-500 mt-1" id="res-faturamento-total">R$ 0,00</p>
+                        <span class="text-[10px] text-slate-500 block mt-1">Preço FOB Caetano Fotos</span>
+                    </div>
+                    <div class="bg-gradient-to-br from-emerald-950/10 to-slate-950 p-5 rounded-xl border border-emerald-500/20 shadow-xl">
+                        <span class="text-xs text-emerald-400 font-semibold uppercase">Lucro Líquido Estimado</span>
+                        <p class="text-2xl font-extrabold text-emerald-400 mt-1" id="res-lucro-liquido">R$ 0,00</p>
+                        <span class="text-[10px] text-emerald-500/80 block mt-1" id="res-margem-lucro">Margem de Lucro: 0%</span>
+                    </div>
+                </div>
+
+                <!-- CUSTOS TOTAIS EXPANDIDOS -->
+                <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-md">
+                    <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2 mb-4">
+                        <i class="fa-solid fa-calculator mr-2"></i> Detalhamento Completo de Custos Diários
+                    </h2>
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 text-sm">
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                            <span class="text-[10px] text-slate-500 uppercase block">Mão de Obra</span>
+                            <span class="font-bold text-slate-200" id="dash-custo-pessoal">R$ 0,00</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                            <span class="text-[10px] text-slate-500 uppercase block">Diesel</span>
+                            <span class="font-bold text-amber-400" id="dash-custo-diesel">R$ 0,00</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                            <span class="text-[10px] text-slate-500 uppercase block">Manutenção Frota</span>
+                            <span class="font-bold text-rose-400" id="dash-custo-manut">R$ 0,00</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                            <span class="text-[10px] text-slate-500 uppercase block">Aluguel</span>
+                            <span class="font-bold text-sky-400" id="dash-custo-aluguel">R$ 0,00</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                            <span class="text-[10px] text-slate-500 uppercase block">Empréstimos</span>
+                            <span class="font-bold text-purple-400" id="dash-custo-emprestimos">R$ 0,00</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center">
+                            <span class="text-[10px] text-slate-500 uppercase block">Despesas Gerais</span>
+                            <span class="font-bold text-orange-400" id="dash-custo-despesas">R$ 0,00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 space-y-4 shadow-md">
+                        <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2">
+                            <i class="fa-solid fa-cube mr-2"></i> 1. Volume Base & Cotação de Venda
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Massa ROM Base (t)</label>
+                                <input type="number" id="inp-rom" value="1500" oninput="calcularTudo()" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500 font-semibold text-slate-100">
+                                <span class="text-[10px] text-slate-500 mt-1 block" id="lbl-rom-escalado">Efetivo com escala: 1500 t</span>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Recuperação / Yield (%)</label>
+                                <input type="number" id="inp-yield" value="82" oninput="calcularTudo()" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500 font-semibold text-slate-100">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Preço FOB (R$ / t)</label>
+                                <input type="number" id="inp-preco-ton" value="285" oninput="calcularTudo()" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500 font-semibold text-slate-100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 space-y-4 shadow-md">
+                        <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2">
+                            <i class="fa-solid fa-gas-pump mr-2"></i> 2. Óleo Diesel e Insumos Diários
+                        </h2>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Diesel Preço (R$/L)</label>
+                                <input type="number" id="inp-diesel-preco" value="5.95" step="0.01" oninput="calcularTudo()" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500 text-slate-100">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Explosivos & Perfuração (R$)</label>
+                                <input type="number" id="inp-custo-explosivos" value="850" oninput="calcularTudo()" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500 text-slate-100">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Rateio Admin Fixo (R$)</label>
+                                <input type="number" id="inp-custo-admin" value="600" oninput="calcularTudo()" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none focus:border-amber-500 text-slate-100">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 space-y-4 shadow-md">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                            <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider"><i class="fa-solid fa-users mr-2"></i> Resumo Mão de Obra</h2>
+                            <button onclick="switchTab('equipe')" class="text-xs text-amber-500 hover:underline">Editar Equipe <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                        </div>
+                        <div class="divide-y divide-slate-800 text-sm" id="resumo-pessoal-lista"></div>
+                        <div class="flex justify-between pt-2 text-sm font-bold text-slate-300">
+                            <span>Impacto Diário Total de Pessoal:</span>
+                            <span id="resumo-pessoal-total">R$ 0,00</span>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 space-y-4 shadow-md">
+                        <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                            <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider"><i class="fa-solid fa-truck-monster mr-2"></i> Resumo Frota & Consumos</h2>
+                            <button onclick="switchTab('maquinas')" class="text-xs text-amber-500 hover:underline">Editar Frota <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 text-sm text-slate-300">
+                            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                                <span class="text-xs text-slate-500 block uppercase">Diesel Total Estimado</span>
+                                <span class="font-bold text-amber-400" id="resumo-diesel-litros">0 Litros</span>
+                                <span class="text-[10px] text-slate-500 block" id="resumo-diesel-financeiro">R$ 0,00</span>
+                            </div>
+                            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                                <span class="text-xs text-slate-500 block uppercase">Manutenção Diária Frota</span>
+                                <span class="font-bold text-rose-400" id="resumo-manutencao-total">R$ 0,00</span>
+                                <span class="text-[10px] text-slate-500 block">Corretiva & Preventiva</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: FROTA -->
+            <section id="tab-maquinas" class="tab-content space-y-6 hidden fade-in">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Ativos Operacionais (Frota)</h1>
+                        <p class="text-sm text-slate-400">Adicione e configure o maquinário. O consumo de combustível e manutenção afeta diretamente o fluxo de caixa.</p>
+                    </div>
+                    <button onclick="openModal('modal-maquina')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Adicionar Maquinário
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 gap-4" id="cards-frota"></div>
+            </section>
+
+            <!-- TAB: EQUIPE -->
+            <section id="tab-equipe" class="tab-content space-y-6 hidden fade-in">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Quadro de Colaboradores e Mão de Obra</h1>
+                        <p class="text-sm text-slate-400">Adicione e gerencie cargos. Aceita provisões de Salário Mensal ou diárias de prestação de serviços.</p>
+                    </div>
+                    <button onclick="openModal('modal-equipe')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Adicionar Funcionário/Cargo
+                    </button>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950 text-slate-400 border-b border-slate-800 text-xs uppercase tracking-wider">
+                                <th class="p-4">Cargo / Função</th>
+                                <th class="p-4 text-center">Quantidade</th>
+                                <th class="p-4">Tipo de Acordo</th>
+                                <th class="p-4">Valor Base (R$)</th>
+                                <th class="p-4 text-right">Impacto Diário Total</th>
+                                <th class="p-4 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-equipe-tabela" class="divide-y divide-slate-800 text-sm text-slate-300"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- TAB: LOGÍSTICA -->
+            <section id="tab-logistica" class="tab-content space-y-6 hidden fade-in">
+                <div class="border-b border-slate-800 pb-4">
+                    <h1 class="text-2xl font-bold tracking-tight">Cálculo de Transporte & Escoamento</h1>
+                    <p class="text-sm text-slate-400">Rotas e frete de escoamento partindo de <strong>Rio Pardo de Minas - MG</strong>.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 space-y-4 shadow-xl">
+                        <h2 class="text-md font-bold text-amber-500 border-b border-slate-800 pb-2 flex items-center gap-2"><i class="fa-solid fa-calculator"></i> Calculadora de Frete</h2>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Origem</label>
+                            <input type="text" value="Rio Pardo de Minas - MG" disabled class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-sm text-slate-500 font-medium cursor-not-allowed">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Destino</label>
+                            <input type="text" id="log-destino" value="Terminal Portuário - ES" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Distância (km)</label>
+                                <input type="number" id="log-distancia" value="650" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-sm focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Tarifa por t/km</label>
+                                <input type="number" id="log-valor-km" value="0.38" step="0.01" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-sm focus:outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Capacidade da Caçamba (t)</label>
+                            <input type="number" id="log-peso" value="48" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-sm focus:outline-none">
+                        </div>
+                        <button onclick="calcularFrete()" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-lg font-bold text-sm transition-all uppercase tracking-wider">Calcular Romaneio</button>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 md:col-span-2 flex flex-col justify-between shadow-xl">
+                        <div>
+                            <h2 class="text-md font-bold text-slate-300 border-b border-slate-800 pb-2 flex items-center gap-2"><i class="fa-solid fa-file-invoice-dollar"></i> Cotação e Detalhes da Rota</h2>
+                            <div class="grid grid-cols-2 gap-6 mt-6">
+                                <div><span class="text-xs text-slate-500 uppercase block">Custo de Trajeto</span><span class="text-lg font-bold text-slate-300" id="res-frete-base">R$ 0,00</span></div>
+                                <div><span class="text-xs text-slate-500 uppercase block">Seguro de Carga / Pedágios</span><span class="text-lg font-bold text-slate-300">R$ 380,00</span></div>
+                                <div><span class="text-xs text-slate-500 uppercase block font-semibold text-amber-500">Custo Unitário do Frete</span><span class="text-lg font-bold text-amber-500" id="res-frete-por-ton">R$ 0,00 / t</span></div>
+                                <div><span class="text-xs text-slate-500 uppercase block font-semibold text-emerald-400">Custo de Frete por Viagem</span><span class="text-2xl font-extrabold text-emerald-400" id="res-frete-total">R$ 0,00</span></div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 mt-4 text-xs text-slate-400">
+                            <i class="fa-solid fa-circle-info text-amber-500 mr-1"></i> Previsão calculada com base em escoamento interestadual de minério de ferro concentrado saindo de Minas Gerais.
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: CLIENTES & ENTREGAS -->
+            <section id="tab-clientes" class="tab-content space-y-6 hidden fade-in">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Clientes & Controle de Entregas</h1>
+                        <p class="text-sm text-slate-400">Cadastre clientes, acompanhe pedidos e controle o status de cada entrega.</p>
+                    </div>
+                    <button onclick="openModal('modal-cliente')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Novo Cliente
+                    </button>
+                </div>
+                <div id="cards-clientes" class="grid grid-cols-1 gap-4"></div>
+            </section>
+
+            <!-- TAB: ALUGUEL -->
+            <section id="tab-aluguel" class="tab-content space-y-6 hidden fade-in">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Aluguel Fixo e Variável</h1>
+                        <p class="text-sm text-slate-400">Controle todos os contratos de aluguel de equipamentos, galpões, escritórios e terrenos.</p>
+                    </div>
+                    <button onclick="openModal('modal-aluguel')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Adicionar Contrato
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-md">
+                        <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2 mb-4"><i class="fa-solid fa-building mr-2"></i> Contratos Ativos</h2>
+                        <div id="lista-aluguel" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-md">
+                        <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2 mb-4"><i class="fa-solid fa-chart-pie mr-2"></i> Resumo de Aluguel</h2>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center bg-slate-950 p-4 rounded-lg border border-slate-800">
+                                <span class="text-sm text-slate-400">Total Fixo Mensal</span>
+                                <span class="text-xl font-bold text-sky-400" id="res-aluguel-fixo-mensal">R$ 0,00</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-slate-950 p-4 rounded-lg border border-slate-800">
+                                <span class="text-sm text-slate-400">Total Variável Mensal</span>
+                                <span class="text-xl font-bold text-amber-400" id="res-aluguel-variavel-mensal">R$ 0,00</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-slate-950 p-4 rounded-lg border border-slate-800">
+                                <span class="text-sm text-slate-400">Impacto Diário Médio</span>
+                                <span class="text-xl font-bold text-emerald-400" id="res-aluguel-diario">R$ 0,00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: EMPRÉSTIMOS -->
+            <section id="tab-emprestimos" class="tab-content space-y-6 hidden fade-in">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Empréstimos e Financiamentos</h1>
+                        <p class="text-sm text-slate-400">Registre empréstimos bancários, com fornecedores ou entre sócios. Acompanhe saldo devedor e parcelas.</p>
+                    </div>
+                    <button onclick="openModal('modal-emprestimo')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Novo Empréstimo
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-md">
+                        <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2 mb-4"><i class="fa-solid fa-money-bill-transfer mr-2"></i> Empréstimos Ativos</h2>
+                        <div id="lista-emprestimos" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-md">
+                        <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2 mb-4"><i class="fa-solid fa-scale-balanced mr-2"></i> Resumo Financeiro</h2>
+                        <div class="space-y-4">
+                            <div class="flex justify-between items-center bg-slate-950 p-4 rounded-lg border border-slate-800">
+                                <span class="text-sm text-slate-400">Saldo Devedor Total</span>
+                                <span class="text-xl font-bold text-rose-400" id="res-emprestimo-saldo">R$ 0,00</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-slate-950 p-4 rounded-lg border border-slate-800">
+                                <span class="text-sm text-slate-400">Parcela Mensal Total</span>
+                                <span class="text-xl font-bold text-purple-400" id="res-emprestimo-mensal">R$ 0,00</span>
+                            </div>
+                            <div class="flex justify-between items-center bg-slate-950 p-4 rounded-lg border border-slate-800">
+                                <span class="text-sm text-slate-400">Impacto Diário (30 dias)</span>
+                                <span class="text-xl font-bold text-emerald-400" id="res-emprestimo-diario">R$ 0,00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB: DESPESAS GERAIS -->
+            <section id="tab-despesas" class="tab-content space-y-6 hidden fade-in">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-4">
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight">Despesas Gerais</h1>
+                        <p class="text-sm text-slate-400">Controle todas as despesas administrativas, impostos, contas de luz, água, internet, contador e outros.</p>
+                    </div>
+                    <button onclick="openModal('modal-despesa')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Nova Despesa
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-md">
+                        <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2 mb-4"><i class="fa-solid fa-list mr-2"></i> Lançamentos</h2>
+                        <div id="lista-despesas" class="space-y-2"></div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-md">
+                        <h2 class="text-sm font-bold text-amber-500 uppercase tracking-wider border-b border-slate-800 pb-2 mb-4"><i class="fa-solid fa-chart-pie mr-2"></i> Resumo</h2>
+                        <div class="space-y-4">
+                            <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 text-center">
+                                <span class="text-xs text-slate-500 uppercase block">Total Mensal</span>
+                                <span class="text-2xl font-bold text-orange-400" id="res-despesa-mensal">R$ 0,00</span>
+                            </div>
+                            <div class="bg-slate-950 p-4 rounded-lg border border-slate-800 text-center">
+                                <span class="text-xs text-slate-500 uppercase block">Impacto Diário</span>
+                                <span class="text-2xl font-bold text-emerald-400" id="res-despesa-diario">R$ 0,00</span>
+                            </div>
+                            <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                                <span class="text-xs text-slate-500 uppercase block mb-2">Por Categoria</span>
+                                <div id="res-despesa-categorias" class="space-y-1 text-sm"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: MÁQUINA -->
+    <div id="modal-maquina" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500"><i class="fa-solid fa-truck-monster mr-2"></i>Cadastrar Ativo na Frota</h3>
+            <div class="space-y-3">
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Nome da Máquina / Equipamento</label><input type="text" id="add-maq-nome" placeholder="Ex: Caminhão Traçado Volvo FMX" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Tipo de Máquina</label>
+                        <select id="add-maq-tipo" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"><option value="Escavadeira">Escavadeira</option><option value="Carregadeira">Carregadeira</option><option value="Caçamba">Caminhão Caçamba</option><option value="Pipa">Caminhão Pipa</option><option value="Apoio">Outros / Gerador</option></select>
+                    </div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Prefixo / Tag ID</label><input type="text" id="add-maq-tag" placeholder="Ex: CC-06" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Quantidade de Ativos</label><input type="number" id="add-maq-qtd" value="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Horas Operadas / Dia</label><input type="number" id="add-maq-horas" value="10" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Consumo (L/Hora)</label><input type="number" id="add-maq-consumo" value="25" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Manutenção Diária (R$/Dia)</label><input type="number" id="add-maq-maint" value="150" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-maquina')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors">Cancelar</button>
+                <button onclick="salvarNovaMaquina()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-amber-400 transition-colors">Salvar Ativo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EQUIPE -->
+    <div id="modal-equipe" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500"><i class="fa-solid fa-user-plus mr-2"></i>Cadastrar Cargo / Mão de Obra</h3>
+            <div class="space-y-3">
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Descrição do Cargo / Função</label><input type="text" id="add-eq-cargo" placeholder="Ex: Operador de Perfuratriz" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Quantidade</label><input type="number" id="add-eq-qtd" value="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Tipo de Pagamento</label>
+                        <select id="add-eq-tipo" onchange="toggleLabelPagamento(this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"><option value="diaria">Valor de Diária (R$)</option><option value="mensal">Salário Mensal (R$)</option></select>
+                    </div>
+                </div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1" id="lbl-valor-acordo">Valor da Diária (R$)</label><input type="number" id="add-eq-valor" value="250" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"><p class="text-[10px] text-slate-500 mt-1">Obs: Salários Mensais serão divididos por 22 dias operacionais úteis.</p></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-equipe')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors">Cancelar</button>
+                <button onclick="salvarNovoFuncionario()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-amber-400 transition-colors">Cadastrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CLIENTE -->
+    <div id="modal-cliente" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500"><i class="fa-solid fa-handshake mr-2"></i>Cadastrar Cliente</h3>
+            <div class="space-y-3">
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Nome / Razão Social</label><input type="text" id="add-cli-nome" placeholder="Ex: Siderúrgica Brasil S/A" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">CNPJ / CPF</label><input type="text" id="add-cli-doc" placeholder="00.000.000/0000-00" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Contato / Telefone</label><input type="text" id="add-cli-fone" placeholder="(31) 99999-9999" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Observações</label><textarea id="add-cli-obs" rows="2" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100 resize-none"></textarea></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-cliente')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors">Cancelar</button>
+                <button onclick="salvarCliente()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-amber-400 transition-colors">Salvar Cliente</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ENTREGA -->
+    <div id="modal-entrega" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500"><i class="fa-solid fa-truck-fast mr-2"></i>Nova Entrega</h3>
+            <div class="space-y-3">
+                <input type="hidden" id="add-ent-cliente-id">
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Cliente</label><input type="text" id="add-ent-cliente-nome" disabled class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm text-slate-500 cursor-not-allowed"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Data da Entrega</label><input type="date" id="add-ent-data" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Quantidade (t)</label><input type="number" id="add-ent-qtd" value="100" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                </div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Destino / Local de Entrega</label><input type="text" id="add-ent-destino" placeholder="Ex: Terminal Portuário - ES" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Status</label>
+                    <select id="add-ent-status" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100">
+                        <option value="Agendado">Agendado</option>
+                        <option value="Em Trânsito">Em Trânsito</option>
+                        <option value="Entregue">Entregue</option>
+                        <option value="Cancelado">Cancelado</option>
+                    </select>
+                </div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Valor do Frete (R$)</label><input type="number" id="add-ent-frete" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-entrega')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors">Cancelar</button>
+                <button onclick="salvarEntrega()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-amber-400 transition-colors">Registrar Entrega</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ALUGUEL -->
+    <div id="modal-aluguel" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500"><i class="fa-solid fa-building mr-2"></i>Cadastrar Contrato de Aluguel</h3>
+            <div class="space-y-3">
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Descrição / Item Alugado</label><input type="text" id="add-alug-desc" placeholder="Ex: Galpão Industrial - Rio Pardo" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Locador / Proprietário</label><input type="text" id="add-alug-locador" placeholder="Ex: Imobiliária Minas Ltda" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Tipo</label>
+                        <select id="add-alug-tipo" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100">
+                            <option value="fixo">Fixo Mensal</option>
+                            <option value="variavel">Variável (por uso/produção)</option>
+                        </select>
+                    </div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Valor (R$)</label><input type="number" id="add-alug-valor" value="1500" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Dia de Vencimento</label><input type="number" id="add-alug-venc" value="10" min="1" max="31" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Ativo?</label>
+                        <select id="add-alug-ativo" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100">
+                            <option value="true">Sim</option>
+                            <option value="false">Não</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-aluguel')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors">Cancelar</button>
+                <button onclick="salvarAluguel()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-amber-400 transition-colors">Salvar Contrato</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EMPRÉSTIMO -->
+    <div id="modal-emprestimo" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500"><i class="fa-solid fa-money-bill-transfer mr-2"></i>Novo Empréstimo</h3>
+            <div class="space-y-3">
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Credor / Instituição</label><input type="text" id="add-emp-credor" placeholder="Ex: Banco do Brasil" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Descrição</label><input type="text" id="add-emp-desc" placeholder="Ex: Aquisição de novos ativos" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Valor Total (R$)</label><input type="number" id="add-emp-valor" value="50000" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Parcela Mensal (R$)</label><input type="number" id="add-emp-parcela" value="2500" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Total de Parcelas</label><input type="number" id="add-emp-total" value="24" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Parcelas Pagas</label><input type="number" id="add-emp-pagas" value="0" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                </div>
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Data de Início</label><input type="date" id="add-emp-data" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-emprestimo')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors">Cancelar</button>
+                <button onclick="salvarEmprestimo()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-amber-400 transition-colors">Registrar Empréstimo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DESPESA -->
+    <div id="modal-despesa" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-xl p-6 shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500"><i class="fa-solid fa-file-invoice-dollar mr-2"></i>Nova Despesa</h3>
+            <div class="space-y-3">
+                <div><label class="block text-xs font-medium text-slate-400 mb-1">Descrição</label><input type="text" id="add-desp-desc" placeholder="Ex: Conta de Luz - Escritório" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Categoria</label>
+                        <select id="add-desp-cat" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100">
+                            <option value="Administrativa">Administrativa</option>
+                            <option value="Impostos">Impostos</option>
+                            <option value="Contas (Luz/Água/Net)">Contas (Luz/Água/Net)</option>
+                            <option value="Contador/Advogado">Contador/Advogado</option>
+                            <option value="Viagens">Viagens</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Valor Mensal (R$)</label><input type="number" id="add-desp-valor" value="500" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Dia de Vencimento</label><input type="number" id="add-desp-venc" value="15" min="1" max="31" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100"></div>
+                    <div><label class="block text-xs font-medium text-slate-400 mb-1">Recorrente?</label>
+                        <select id="add-desp-recorrente" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-sm focus:outline-none text-slate-100">
+                            <option value="true">Sim</option>
+                            <option value="false">Não (Única)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-despesa')" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg text-sm hover:bg-slate-700 transition-colors">Cancelar</button>
+                <button onclick="salvarDespesa()" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm hover:bg-amber-400 transition-colors">Lançar Despesa</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===================== SISTEMA DE AUTENTICAÇÃO =====================
+        const SENHA_SISTEMA = "192837";
+        let autenticado = false;
+
+        function validarSenha() {
+            const input = document.getElementById('auth-password').value;
+            if (input === SENHA_SISTEMA) {
+                autenticado = true;
+                document.getElementById('auth-overlay').classList.add('hidden');
+                carregarDados();
+                calcularTudo();
+                renderFrota();
+                renderEquipe();
+                renderClientes();
+                renderAluguel();
+                renderEmprestimos();
+                renderDespesas();
+                calcularFrete();
+                showToast("Sistema desbloqueado com sucesso!");
+            } else {
+                document.getElementById('auth-error').classList.remove('hidden');
+                document.getElementById('auth-password').value = '';
+            }
+        }
+
+        // ===================== ESTADO GLOBAL =====================
+        let escalaProducao = 100;
+
+        let frota = [
+            { id: 1, nome: 'Escavadeira CAT 320D', tipo: 'Escavadeira', tag: 'EX-01', qtd: 2, horasDia: 10, consumoLh: 28, manutencaoDia: 250, ativo: true },
+            { id: 2, nome: 'Carregadeira Frontal CAT 924K', tipo: 'Carregadeira', tag: 'CR-01', qtd: 1, horasDia: 8, consumoLh: 22, manutencaoDia: 180, ativo: true },
+            { id: 3, nome: 'Caminhão Caçamba Volvo FMX', tipo: 'Caçamba', tag: 'CC-01', qtd: 5, horasDia: 10, consumoLh: 18, manutencaoDia: 120, ativo: true },
+            { id: 4, nome: 'Caminhão Pipa Mercedes Axor', tipo: 'Pipa', tag: 'CP-01', qtd: 1, horasDia: 6, consumoLh: 15, manutencaoDia: 100, ativo: true }
+        ];
+
+        let equipe = [
+            { id: 1, cargo: 'Operador de Escavadeira', qtd: 2, tipoPagamento: 'diaria', valor: 280 },
+            { id: 2, cargo: 'Operador de Carregadeira', qtd: 1, tipoPagamento: 'diaria', valor: 250 },
+            { id: 3, cargo: 'Motoristas de Traçado', qtd: 6, tipoPagamento: 'mensal', valor: 4500 },
+            { id: 4, cargo: 'Supervisor Técnico de Mina', qtd: 1, tipoPagamento: 'mensal', valor: 6500 }
+        ];
+
+        let clientes = [
+            { id: 1, nome: 'Siderúrgica Norte S/A', doc: '12.345.678/0001-90', fone: '(27) 3333-4444', obs: 'Cliente principal. Pagamento 30 dias.' }
+        ];
+
+        let entregas = [
+            { id: 1, clienteId: 1, data: '2026-06-28', qtd: 120, destino: 'Terminal Portuário - ES', status: 'Entregue', frete: 18500 }
+        ];
+
+        let alugueis = [
+            { id: 1, desc: 'Galpão de Armazenamento - Rio Pardo', locador: 'Imobiliária Minas Ltda', tipo: 'fixo', valor: 3500, vencimento: 10, ativo: true },
+            { id: 2, desc: 'Gerador Diesel 150kVA', locador: 'Locadora Pesada MG', tipo: 'variavel', valor: 80, vencimento: 15, ativo: true }
+        ];
+
+        let emprestimos = [
+            { id: 1, credor: 'Banco do Brasil', desc: 'Aquisição de novos ativos', valor: 120000, parcela: 5000, total: 36, pagas: 8, dataInicio: '2025-01-15' }
+        ];
+
+        let despesas = [
+            { id: 1, desc: 'Conta de Luz - Escritório', categoria: 'Contas (Luz/Água/Net)', valor: 450, vencimento: 10, recorrente: true },
+            { id: 2, desc: 'Internet e Telefonia', categoria: 'Contas (Luz/Água/Net)', valor: 320, vencimento: 5, recorrente: true },
+            { id: 3, desc: 'Contador Mensal', categoria: 'Contador/Advogado', valor: 800, vencimento: 20, recorrente: true },
+            { id: 4, desc: 'ISS / Simples Nacional', categoria: 'Impostos', valor: 2200, vencimento: 20, recorrente: true }
+        ];
+
+        // ===================== PERSISTÊNCIA =====================
+        const STORAGE_KEY = 'mining_os_pro_v4';
+
+        function salvarDados() {
+            if (!autenticado) return;
+            const dados = {
+                escalaProducao,
+                frota,
+                equipe,
+                clientes,
+                entregas,
+                alugueis,
+                emprestimos,
+                despesas,
+                inputs: {
+                    rom: document.getElementById('inp-rom').value,
+                    yield: document.getElementById('inp-yield').value,
+                    precoTon: document.getElementById('inp-preco-ton').value,
+                    dieselPreco: document.getElementById('inp-diesel-preco').value,
+                    explosivos: document.getElementById('inp-custo-explosivos').value,
+                    admin: document.getElementById('inp-custo-admin').value,
+                    logDestino: document.getElementById('log-destino').value,
+                    logDistancia: document.getElementById('log-distancia').value,
+                    logValorKm: document.getElementById('log-valor-km').value,
+                    logPeso: document.getElementById('log-peso').value
+                }
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+        }
+
+        function carregarDados() {
+            const salvos = localStorage.getItem(STORAGE_KEY);
+            if (salvos) {
+                try {
+                    const dados = JSON.parse(salvos);
+                    escalaProducao = dados.escalaProducao ?? 100;
+                    frota = dados.frota ?? frota;
+                    equipe = dados.equipe ?? equipe;
+                    clientes = dados.clientes ?? clientes;
+                    entregas = dados.entregas ?? entregas;
+                    alugueis = dados.alugueis ?? alugueis;
+                    emprestimos = dados.emprestimos ?? emprestimos;
+                    despesas = dados.despesas ?? despesas;
+
+                    if (dados.inputs) {
+                        document.getElementById('inp-rom').value = dados.inputs.rom ?? 1500;
+                        document.getElementById('inp-yield').value = dados.inputs.yield ?? 82;
+                        document.getElementById('inp-preco-ton').value = dados.inputs.precoTon ?? 285;
+                        document.getElementById('inp-diesel-preco').value = dados.inputs.dieselPreco ?? 5.95;
+                        document.getElementById('inp-custo-explosivos').value = dados.inputs.explosivos ?? 850;
+                        document.getElementById('inp-custo-admin').value = dados.inputs.admin ?? 600;
+                        document.getElementById('log-destino').value = dados.inputs.logDestino ?? 'Terminal Portuário - ES';
+                        document.getElementById('log-distancia').value = dados.inputs.logDistancia ?? 650;
+                        document.getElementById('log-valor-km').value = dados.inputs.logValorKm ?? 0.38;
+                        document.getElementById('log-peso').value = dados.inputs.logPeso ?? 48;
+                    }
+                    document.getElementById('slider-escala').value = escalaProducao;
+                    ajustarEscala(escalaProducao);
+                } catch (e) { console.error('Erro ao carregar dados', e); }
+            }
+        }
+
+        // ===================== BACKUP CODIFICADO =====================
+        function codificarDados(dados) {
+            const json = JSON.stringify(dados);
+            let codificado = '';
+            for (let i = 0; i < json.length; i++) {
+                codificado += String.fromCharCode(json.charCodeAt(i) ^ SENHA_SISTEMA.charCodeAt(i % SENHA_SISTEMA.length));
+            }
+            return btoa(codificado);
+        }
+
+        function decodificarDados(base64) {
+            try {
+                const codificado = atob(base64);
+                let json = '';
+                for (let i = 0; i < codificado.length; i++) {
+                    json += String.fromCharCode(codificado.charCodeAt(i) ^ SENHA_SISTEMA.charCodeAt(i % SENHA_SISTEMA.length));
+                }
+                return JSON.parse(json);
+            } catch (e) { return null; }
+        }
+
+        function exportarBackup() {
+            const dados = {
+                escalaProducao,
+                frota, equipe, clientes, entregas, alugueis, emprestimos, despesas,
+                inputs: {
+                    rom: document.getElementById('inp-rom').value,
+                    yield: document.getElementById('inp-yield').value,
+                    precoTon: document.getElementById('inp-preco-ton').value,
+                    dieselPreco: document.getElementById('inp-diesel-preco').value,
+                    explosivos: document.getElementById('inp-custo-explosivos').value,
+                    admin: document.getElementById('inp-custo-admin').value,
+                    logDestino: document.getElementById('log-destino').value,
+                    logDistancia: document.getElementById('log-distancia').value,
+                    logValorKm: document.getElementById('log-valor-km').value,
+                    logPeso: document.getElementById('log-peso').value
+                }
+            };
+            return codificarDados(dados);
+        }
+
+        function copiarBackup() {
+            const codigo = exportarBackup();
+            document.getElementById('backup-export').value = codigo;
+            navigator.clipboard.writeText(codigo).then(() => showToast("Código de backup copiado!"));
+        }
+
+        function importarBackup() {
+            const codigo = document.getElementById('backup-import').value.trim();
+            if (!codigo) { showToast("Cole um código de backup válido."); return; }
+            const dados = decodificarDados(codigo);
+            if (!dados) { showToast("Código inválido ou senha incorreta!"); return; }
+
+            escalaProducao = dados.escalaProducao ?? 100;
+            frota = dados.frota ?? frota;
+            equipe = dados.equipe ?? equipe;
+            clientes = dados.clientes ?? clientes;
+            entregas = dados.entregas ?? entregas;
+            alugueis = dados.alugueis ?? alugueis;
+            emprestimos = dados.emprestimos ?? emprestimos;
+            despesas = dados.despesas ?? despesas;
+
+            if (dados.inputs) {
+                document.getElementById('inp-rom').value = dados.inputs.rom ?? 1500;
+                document.getElementById('inp-yield').value = dados.inputs.yield ?? 82;
+                document.getElementById('inp-preco-ton').value = dados.inputs.precoTon ?? 285;
+                document.getElementById('inp-diesel-preco').value = dados.inputs.dieselPreco ?? 5.95;
+                document.getElementById('inp-custo-explosivos').value = dados.inputs.explosivos ?? 850;
+                document.getElementById('inp-custo-admin').value = dados.inputs.admin ?? 600;
+                document.getElementById('log-destino').value = dados.inputs.logDestino ?? 'Terminal Portuário - ES';
+                document.getElementById('log-distancia').value = dados.inputs.logDistancia ?? 650;
+                document.getElementById('log-valor-km').value = dados.inputs.logValorKm ?? 0.38;
+                document.getElementById('log-peso').value = dados.inputs.logPeso ?? 48;
+            }
+            document.getElementById('slider-escala').value = escalaProducao;
+            ajustarEscala(escalaProducao);
+
+            salvarDados();
+            calcularTudo();
+            renderFrota();
+            renderEquipe();
+            renderClientes();
+            renderAluguel();
+            renderEmprestimos();
+            renderDespesas();
+            calcularFrete();
+            closeModal('modal-backup');
+            showToast("Dados restaurados com sucesso!");
+        }
+
+        // ===================== UTILITÁRIOS =====================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-slate-950');
+                btn.classList.add('text-slate-400', 'hover:bg-slate-800', 'hover:text-slate-100');
+            });
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            activeBtn.classList.remove('text-slate-400', 'hover:bg-slate-800', 'hover:text-slate-100');
+            activeBtn.classList.add('bg-amber-500', 'text-slate-950');
+        }
+
+        function toggleLabelPagamento(val) {
+            document.getElementById('lbl-valor-acordo').innerText = val === 'diaria' ? 'Valor da Diária (R$)' : 'Salário Mensal (R$)';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').innerText = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 2500);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('flex'); }
+
+        function formatMoney(v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+
+        // ===================== MOTOR DE CÁLCULO =====================
+        function ajustarEscala(val) {
+            escalaProducao = parseInt(val);
+            const badge = document.getElementById('txt-escala');
+            let status = escalaProducao === 100 ? ' (Normal)' : escalaProducao < 100 ? ' (Redução)' : ' (Acelerada)';
+            badge.innerText = `${escalaProducao}%${status}`;
+            calcularTudo();
+        }
+
+        function calcularTudo() {
+            const fatorEscala = escalaProducao / 100;
+            const romBase = parseFloat(document.getElementById('inp-rom').value) || 0;
+            const yieldRate = (parseFloat(document.getElementById('inp-yield').value) || 0) / 100;
+            const precoTon = parseFloat(document.getElementById('inp-preco-ton').value) || 0;
+
+            const romEfetivo = romBase * fatorEscala;
+            document.getElementById('lbl-rom-escalado').innerText = `Efetivo com escala: ${romEfetivo.toLocaleString('pt-BR')} t`;
+
+            const prodLiquida = romEfetivo * yieldRate;
+            const rejeitoTotal = romEfetivo - prodLiquida;
+            const faturamento = prodLiquida * precoTon;
+
+            // Mão de Obra
+            let custoPessoalDiario = 0;
+            let resumoPessoalHTML = '';
+            equipe.forEach(func => {
+                let custoUnitarioDiario = func.tipoPagamento === 'diaria' ? func.valor : func.valor / 22;
+                const subtotal = custoUnitarioDiario * func.qtd;
+                custoPessoalDiario += subtotal;
+                resumoPessoalHTML += `<div class="flex justify-between py-1.5 text-slate-400"><span>${func.qtd}x ${func.cargo} (${func.tipoPagamento === 'diaria' ? 'Diária' : 'Mensal'})</span><span class="font-medium text-slate-200">${formatMoney(subtotal)}</span></div>`;
+            });
+            document.getElementById('resumo-pessoal-lista').innerHTML = resumoPessoalHTML;
+            document.getElementById('resumo-pessoal-total').innerText = formatMoney(custoPessoalDiario);
+
+            // Frota
+            const dieselPreco = parseFloat(document.getElementById('inp-diesel-preco').value) || 0;
+            let dieselTotalLitros = 0;
+            let manutencaoTotalFrota = 0;
+            frota.forEach(maq => {
+                if (maq.ativo) {
+                    dieselTotalLitros += maq.qtd * (maq.horasDia * fatorEscala) * maq.consumoLh;
+                    manutencaoTotalFrota += maq.qtd * maq.manutencaoDia * fatorEscala;
+                }
+            });
+            const custoDieselTotal = dieselTotalLitros * dieselPreco;
+            document.getElementById('resumo-diesel-litros').innerText = `${Math.round(dieselTotalLitros).toLocaleString('pt-BR')} L`;
+            document.getElementById('resumo-diesel-financeiro').innerText = formatMoney(custoDieselTotal);
+            document.getElementById('resumo-manutencao-total').innerText = formatMoney(manutencaoTotalFrota);
+
+            // Insumos
+            const custoExplosivosBase = parseFloat(document.getElementById('inp-custo-explosivos').value) || 0;
+            const custoAdmin = parseFloat(document.getElementById('inp-custo-admin').value) || 0;
+            const custoExplosivosEscalado = custoExplosivosBase * fatorEscala;
+
+            // Aluguel
+            let custoAluguelDiario = 0;
+            alugueis.forEach(a => {
+                if (a.ativo) {
+                    if (a.tipo === 'fixo') custoAluguelDiario += a.valor / 30;
+                    else custoAluguelDiario += (a.valor * fatorEscala); // variável escala
+                }
+            });
+
+            // Empréstimos
+            let custoEmprestimoDiario = 0;
+            emprestimos.forEach(e => {
+                if (e.pagas < e.total) custoEmprestimoDiario += e.parcela / 30;
+            });
+
+            // Despesas
+            let custoDespesaDiario = 0;
+            despesas.forEach(d => {
+                if (d.recorrente) custoDespesaDiario += d.valor / 30;
+                else custoDespesaDiario += d.valor / 30; // única também rateia no mês para projeção
+            });
+
+            // Totais
+            const custoTotal = custoPessoalDiario + custoDieselTotal + manutencaoTotalFrota + custoExplosivosEscalado + custoAdmin + custoAluguelDiario + custoEmprestimoDiario + custoDespesaDiario;
+            const lucroLiquido = faturamento - custoTotal;
+            const margemLucro = faturamento > 0 ? (lucroLiquido / faturamento) * 100 : 0;
+            const custoPorTon = prodLiquida > 0 ? custoTotal / prodLiquida : 0;
+
+            document.getElementById('res-prod-liquida').innerText = prodLiquida.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' t';
+            document.getElementById('res-rejeito-total').innerText = 'Rejeito gerado: ' + rejeitoTotal.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' t';
+            document.getElementById('res-custo-total').innerText = formatMoney(custoTotal);
+            document.getElementById('res-custo-por-ton').innerText = 'Custo por t: ' + formatMoney(custoPorTon);
+            document.getElementById('res-faturamento-total').innerText = formatMoney(faturamento);
+            document.getElementById('res-lucro-liquido').innerText = formatMoney(lucroLiquido);
+            document.getElementById('res-margem-lucro').innerText = 'Margem de Lucro: ' + margemLucro.toFixed(1) + '%';
+
+            // Dashboard detalhado
+            document.getElementById('dash-custo-pessoal').innerText = formatMoney(custoPessoalDiario);
+            document.getElementById('dash-custo-diesel').innerText = formatMoney(custoDieselTotal);
+            document.getElementById('dash-custo-manut').innerText = formatMoney(manutencaoTotalFrota);
+            document.getElementById('dash-custo-aluguel').innerText = formatMoney(custoAluguelDiario);
+            document.getElementById('dash-custo-emprestimos').innerText = formatMoney(custoEmprestimoDiario);
+            document.getElementById('dash-custo-despesas').innerText = formatMoney(custoDespesaDiario);
+
+            salvarDados();
+        }
+
+        // ===================== FROTA =====================
+        function renderFrota() {
+            const container = document.getElementById('cards-frota');
+            container.innerHTML = '';
+            frota.forEach(maq => {
+                container.innerHTML += `
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="bg-amber-500/10 text-amber-500 p-3 rounded-lg text-xl"><i class="fa-solid fa-truck-pickup"></i></div>
+                            <div>
+                                <h3 class="font-bold text-slate-200 text-base flex items-center gap-2">${maq.nome}<span class="text-xs bg-amber-500/20 text-amber-400 font-mono px-2 py-0.5 rounded border border-amber-500/30">${maq.tag}</span></h3>
+                                <p class="text-xs text-slate-500">${maq.tipo} | Qtd: ${maq.qtd} ativa(s)</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                            <div><label class="block text-[10px] text-slate-500 uppercase font-semibold">Qtd Máquinas</label><input type="number" value="${maq.qtd}" oninput="atualizarCampoMaquina(${maq.id}, 'qtd', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded p-1.5 text-xs text-slate-300 font-semibold focus:outline-none"></div>
+                            <div><label class="block text-[10px] text-slate-500 uppercase font-semibold">Horas/Dia</label><input type="number" value="${maq.horasDia}" oninput="atualizarCampoMaquina(${maq.id}, 'horasDia', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded p-1.5 text-xs text-slate-300 font-semibold focus:outline-none"></div>
+                            <div><label class="block text-[10px] text-slate-500 uppercase font-semibold">L / Hora</label><input type="number" value="${maq.consumoLh}" oninput="atualizarCampoMaquina(${maq.id}, 'consumoLh', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded p-1.5 text-xs text-slate-300 font-semibold focus:outline-none"></div>
+                            <div><label class="block text-[10px] text-slate-500 uppercase font-semibold">Manut. Dia (R$)</label><input type="number" value="${maq.manutencaoDia}" oninput="atualizarCampoMaquina(${maq.id}, 'manutencaoDia', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded p-1.5 text-xs text-slate-300 font-semibold focus:outline-none"></div>
+                        </div>
+                        <div class="flex items-center gap-2 justify-end">
+                            <button onclick="toggleMaquina(${maq.id})" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${maq.ativo ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}">${maq.ativo ? 'Ativo' : 'Parado'}</button>
+                            <button onclick="removerMaquina(${maq.id})" class="text-rose-500 hover:text-rose-400 p-2 text-sm bg-rose-500/10 rounded-lg hover:bg-rose-500/20 transition-all"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function atualizarCampoMaquina(id, campo, valor) {
+            const maq = frota.find(m => m.id === id);
+            if (maq) { maq[campo] = parseFloat(valor) || 0; calcularTudo(); }
+        }
+        function toggleMaquina(id) {
+            const maq = frota.find(m => m.id === id);
+            if (maq) { maq.ativo = !maq.ativo; renderFrota(); calcularTudo(); showToast(`Status ${maq.tag} alterado!`); }
+        }
+        function salvarNovaMaquina() {
+            const nome = document.getElementById('add-maq-nome').value;
+            const tipo = document.getElementById('add-maq-tipo').value;
+            const tag = document.getElementById('add-maq-tag').value;
+            if (nome && tag) {
+                frota.push({ id: Date.now(), nome, tipo, tag, qtd: parseInt(document.getElementById('add-maq-qtd').value)||1, horasDia: parseFloat(document.getElementById('add-maq-horas').value)||10, consumoLh: parseFloat(document.getElementById('add-maq-consumo').value)||20, manutencaoDia: parseFloat(document.getElementById('add-maq-maint').value)||100, ativo: true });
+                renderFrota(); calcularTudo(); closeModal('modal-maquina'); showToast("Novo maquinário adicionado!");
+                document.getElementById('add-maq-nome').value = ''; document.getElementById('add-maq-tag').value = '';
+            }
+        }
+        function removerMaquina(id) { frota = frota.filter(m => m.id !== id); renderFrota(); calcularTudo(); showToast("Ativo removido."); }
+
+        // ===================== EQUIPE =====================
+        function renderEquipe() {
+            const tabela = document.getElementById('lista-equipe-tabela');
+            tabela.innerHTML = '';
+            equipe.forEach(func => {
+                let custoDiarioItem = func.tipoPagamento === 'diaria' ? func.valor : func.valor / 22;
+                let exibicaoTipo = func.tipoPagamento === 'diaria' ? `<span class="bg-amber-500/10 text-amber-500 px-2.5 py-0.5 rounded text-xs font-semibold">Diária Prestador</span>` : `<span class="bg-sky-500/10 text-sky-400 px-2.5 py-0.5 rounded text-xs font-semibold">CLT / Mensalista</span>`;
+                const custoTotalDiario = custoDiarioItem * func.qtd;
+                tabela.innerHTML += `
+                    <tr class="hover:bg-slate-900/50 transition-colors">
+                        <td class="p-4 font-semibold text-slate-100">${func.cargo}</td>
+                        <td class="p-4 text-center"><input type="number" value="${func.qtd}" oninput="atualizarQtdFuncionario(${func.id}, this.value)" class="w-16 bg-slate-950 border border-slate-800 rounded p-1 text-center focus:outline-none focus:border-amber-500 text-xs font-bold text-slate-200"></td>
+                        <td class="p-4">${exibicaoTipo}</td>
+                        <td class="p-4 font-mono font-semibold">${formatMoney(func.valor)}<span class="text-[10px] text-slate-500 block">${func.tipoPagamento === 'diaria' ? 'por dia' : 'por mês'}</span></td>
+                        <td class="p-4 text-right font-mono font-bold text-amber-500">${formatMoney(custoTotalDiario)}</td>
+                        <td class="p-4 text-center"><button onclick="removerFuncionario(${func.id})" class="text-rose-500 hover:text-rose-400 p-1.5 bg-rose-500/10 rounded hover:bg-rose-500/20 transition-colors"><i class="fa-solid fa-user-minus"></i></button></td>
+                    </tr>`;
+            });
+        }
+        function atualizarQtdFuncionario(id, qtd) {
+            const func = equipe.find(e => e.id === id);
+            if (func) { func.qtd = parseInt(qtd) || 0; calcularTudo(); renderEquipe(); }
+        }
+        function salvarNovoFuncionario() {
+            const cargo = document.getElementById('add-eq-cargo').value;
+            const valor = parseFloat(document.getElementById('add-eq-valor').value) || 0;
+            if (cargo && valor) {
+                equipe.push({ id: Date.now(), cargo, qtd: parseInt(document.getElementById('add-eq-qtd').value)||1, tipoPagamento: document.getElementById('add-eq-tipo').value, valor });
+                renderEquipe(); calcularTudo(); closeModal('modal-equipe'); showToast("Novo colaborador registrado!");
+                document.getElementById('add-eq-cargo').value = ''; document.getElementById('add-eq-qtd').value = '1'; document.getElementById('add-eq-valor').value = '250';
+            }
+        }
+        function removerFuncionario(id) { equipe = equipe.filter(e => e.id !== id); renderEquipe(); calcularTudo(); showToast("Colaborador removido."); }
+
+        // ===================== LOGÍSTICA =====================
+        function calcularFrete() {
+            const km = parseFloat(document.getElementById('log-distancia').value) || 0;
+            const taxaKm = parseFloat(document.getElementById('log-valor-km').value) || 0;
+            const peso = parseFloat(document.getElementById('log-peso').value) || 0;
+            const custoBase = km * taxaKm * peso;
+            const totalFrete = custoBase + 380;
+            const porTon = totalFrete / peso;
+            document.getElementById('res-frete-base').innerText = formatMoney(custoBase);
+            document.getElementById('res-frete-por-ton').innerText = formatMoney(porTon) + ' / t';
+            document.getElementById('res-frete-total').innerText = formatMoney(totalFrete);
+            salvarDados();
+        }
+
+        // ===================== CLIENTES & ENTREGAS =====================
+        function renderClientes() {
+            const container = document.getElementById('cards-clientes');
+            container.innerHTML = '';
+            clientes.forEach(cli => {
+                const entregasCli = entregas.filter(e => e.clienteId === cli.id);
+                let entregasHTML = '';
+                entregasCli.forEach(ent => {
+                    const statusColor = ent.status === 'Entregue' ? 'text-emerald-400' : ent.status === 'Em Trânsito' ? 'text-amber-400' : ent.status === 'Cancelado' ? 'text-rose-400' : 'text-slate-400';
+                    entregasHTML += `
+                        <div class="flex justify-between items-center bg-slate-950 p-2 rounded border border-slate-800 text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full ${ent.status === 'Entregue' ? 'bg-emerald-500' : ent.status === 'Em Trânsito' ? 'bg-amber-500' : 'bg-rose-500'}"></span>
+                                <span class="text-slate-300">${ent.data} — ${ent.qtd}t → ${ent.destino}</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span class="font-bold ${statusColor}">${ent.status}</span>
+                                <span class="text-slate-500">${formatMoney(ent.frete)}</span>
+                                <button onclick="removerEntrega(${ent.id})" class="text-rose-500 hover:text-rose-400"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>`;
+                });
+
+                container.innerHTML += `
+                    <div class="bg-slate-900 border border-slate-800 p-5 rounded-xl shadow-md">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <h3 class="font-bold text-slate-200 text-lg">${cli.nome}</h3>
+                                <p class="text-xs text-slate-500">${cli.doc} | ${cli.fone}</p>
+                                ${cli.obs ? `<p class="text-[10px] text-slate-600 mt-1 italic">${cli.obs}</p>` : ''}
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="abrirModalEntrega(${cli.id}, '${cli.nome}')" class="bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 px-3 py-1.5 rounded-lg text-xs font-bold transition-all"><i class="fa-solid fa-plus mr-1"></i> Entrega</button>
+                                <button onclick="removerCliente(${cli.id})" class="text-rose-500 hover:text-rose-400 p-2 text-sm bg-rose-500/10 rounded-lg hover:bg-rose-500/20 transition-all"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            ${entregasHTML || '<p class="text-xs text-slate-600 italic">Nenhuma entrega registrada.</p>'}
+                        </div>
+                    </div>`;
+            });
+        }
+
+        function salvarCliente() {
+            const nome = document.getElementById('add-cli-nome').value;
+            if (nome) {
+                clientes.push({ id: Date.now(), nome, doc: document.getElementById('add-cli-doc').value, fone: document.getElementById('add-cli-fone').value, obs: document.getElementById('add-cli-obs').value });
+                renderClientes(); salvarDados(); closeModal('modal-cliente'); showToast("Cliente cadastrado!");
+                document.getElementById('add-cli-nome').value = ''; document.getElementById('add-cli-doc').value = ''; document.getElementById('add-cli-fone').value = ''; document.getElementById('add-cli-obs').value = '';
+            }
+        }
+        function removerCliente(id) { clientes = clientes.filter(c => c.id !== id); entregas = entregas.filter(e => e.clienteId !== id); renderClientes(); salvarDados(); showToast("Cliente removido."); }
+
+        function abrirModalEntrega(clienteId, nome) {
+            document.getElementById('add-ent-cliente-id').value = clienteId;
+            document.getElementById('add-ent-cliente-nome').value = nome;
+            document.getElementById('add-ent-data').value = new Date().toISOString().split('T')[0];
+            openModal('modal-entrega');
+        }
+        function salvarEntrega() {
+            const clienteId = parseInt(document.getElementById('add-ent-cliente-id').value);
+            const data = document.getElementById('add-ent-data').value;
+            const qtd = parseFloat(document.getElementById('add-ent-qtd').value) || 0;
+            if (clienteId && data) {
+                entregas.push({ id: Date.now(), clienteId, data, qtd, destino: document.getElementById('add-ent-destino').value, status: document.getElementById('add-ent-status').value, frete: parseFloat(document.getElementById('add-ent-frete').value)||0 });
+                renderClientes(); salvarDados(); closeModal('modal-entrega'); showToast("Entrega registrada!");
+            }
+        }
+        function removerEntrega(id) { entregas = entregas.filter(e => e.id !== id); renderClientes(); salvarDados(); showToast("Entrega removida."); }
+
+        // ===================== ALUGUEL =====================
+        function renderAluguel() {
+            const container = document.getElementById('lista-aluguel');
+            container.innerHTML = '';
+            let totalFixo = 0, totalVar = 0;
+            alugueis.forEach(a => {
+                if (a.ativo) {
+                    if (a.tipo === 'fixo') totalFixo += a.valor; else totalVar += a.valor;
+                }
+                container.innerHTML += `
+                    <div class="flex justify-between items-center bg-slate-950 p-3 rounded-lg border border-slate-800">
+                        <div>
+                            <span class="font-bold text-slate-200 text-sm">${a.desc}</span>
+                            <span class="text-[10px] text-slate-500 block">${a.locador} | Venc: dia ${a.vencimento}</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs ${a.tipo === 'fixo' ? 'bg-sky-500/10 text-sky-400' : 'bg-amber-500/10 text-amber-400'} px-2 py-0.5 rounded font-semibold">${a.tipo === 'fixo' ? 'Fixo' : 'Variável'}</span>
+                            <span class="font-bold text-slate-200 text-sm">${formatMoney(a.valor)}<span class="text-[10px] text-slate-500">${a.tipo === 'fixo' ? '/mês' : '/un'}</span></span>
+                            <button onclick="removerAluguel(${a.id})" class="text-rose-500 hover:text-rose-400 p-1.5 bg-rose-500/10 rounded hover:bg-rose-500/20 transition-colors"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('res-aluguel-fixo-mensal').innerText = formatMoney(totalFixo);
+            document.getElementById('res-aluguel-variavel-mensal').innerText = formatMoney(totalVar);
+            document.getElementById('res-aluguel-diario').innerText = formatMoney((totalFixo + totalVar) / 30);
+        }
+        function salvarAluguel() {
+            const desc = document.getElementById('add-alug-desc').value;
+            if (desc) {
+                alugueis.push({ id: Date.now(), desc, locador: document.getElementById('add-alug-locador').value, tipo: document.getElementById('add-alug-tipo').value, valor: parseFloat(document.getElementById('add-alug-valor').value)||0, vencimento: parseInt(document.getElementById('add-alug-venc').value)||10, ativo: document.getElementById('add-alug-ativo').value === 'true' });
+                renderAluguel(); calcularTudo(); closeModal('modal-aluguel'); showToast("Contrato de aluguel registrado!");
+                document.getElementById('add-alug-desc').value = ''; document.getElementById('add-alug-locador').value = '';
+            }
+        }
+        function removerAluguel(id) { alugueis = alugueis.filter(a => a.id !== id); renderAluguel(); calcularTudo(); showToast("Contrato removido."); }
+
+        // ===================== EMPRÉSTIMOS =====================
+        function renderEmprestimos() {
+            const container = document.getElementById('lista-emprestimos');
+            container.innerHTML = '';
+            let saldoTotal = 0, parcelaTotal = 0;
+            emprestimos.forEach(e => {
+                const saldo = e.valor - (e.parcela * e.pagas);
+                const restantes = e.total - e.pagas;
+                if (restantes > 0) { saldoTotal += saldo; parcelaTotal += e.parcela; }
+                container.innerHTML += `
+                    <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <span class="font-bold text-slate-200 text-sm">${e.credor}</span>
+                                <span class="text-[10px] text-slate-500 block">${e.desc}</span>
+                            </div>
+                            <button onclick="removerEmprestimo(${e.id})" class="text-rose-500 hover:text-rose-400 p-1.5 bg-rose-500/10 rounded hover:bg-rose-500/20 transition-colors"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                            <div class="bg-slate-900 p-2 rounded border border-slate-800 text-center"><span class="text-slate-500 block">Valor Total</span><span class="font-bold text-slate-300">${formatMoney(e.valor)}</span></div>
+                            <div class="bg-slate-900 p-2 rounded border border-slate-800 text-center"><span class="text-slate-500 block">Parcela</span><span class="font-bold text-amber-400">${formatMoney(e.parcela)}</span></div>
+                            <div class="bg-slate-900 p-2 rounded border border-slate-800 text-center"><span class="text-slate-500 block">Saldo Devedor</span><span class="font-bold text-rose-400">${formatMoney(saldo)}</span></div>
+                        </div>
+                        <div class="mt-2 flex justify-between text-[10px] text-slate-500">
+                            <span>Início: ${e.dataInicio || 'N/A'}</span>
+                            <span>${e.pagas} de ${e.total} parcelas pagas (${restantes} restantes)</span>
+                        </div>
+                        <div class="mt-2 flex gap-2">
+                            <button onclick="pagarParcela(${e.id})" class="flex-1 bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 py-1 rounded text-xs font-bold transition-all">+ Pagar Parcela</button>
+                            <button onclick="estornarParcela(${e.id})" class="flex-1 bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 py-1 rounded text-xs font-bold transition-all">- Estornar</button>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('res-emprestimo-saldo').innerText = formatMoney(saldoTotal);
+            document.getElementById('res-emprestimo-mensal').innerText = formatMoney(parcelaTotal);
+            document.getElementById('res-emprestimo-diario').innerText = formatMoney(parcelaTotal / 30);
+        }
+        function pagarParcela(id) {
+            const emp = emprestimos.find(e => e.id === id);
+            if (emp && emp.pagas < emp.total) { emp.pagas++; renderEmprestimos(); calcularTudo(); showToast("Parcela paga!"); }
+        }
+        function estornarParcela(id) {
+            const emp = emprestimos.find(e => e.id === id);
+            if (emp && emp.pagas > 0) { emp.pagas--; renderEmprestimos(); calcularTudo(); showToast("Parcela estornada."); }
+        }
+        function salvarEmprestimo() {
+            const credor = document.getElementById('add-emp-credor').value;
+            if (credor) {
+                emprestimos.push({ id: Date.now(), credor, desc: document.getElementById('add-emp-desc').value, valor: parseFloat(document.getElementById('add-emp-valor').value)||0, parcela: parseFloat(document.getElementById('add-emp-parcela').value)||0, total: parseInt(document.getElementById('add-emp-total').value)||1, pagas: parseInt(document.getElementById('add-emp-pagas').value)||0, dataInicio: document.getElementById('add-emp-data').value });
+                renderEmprestimos(); calcularTudo(); closeModal('modal-emprestimo'); showToast("Empréstimo registrado!");
+                document.getElementById('add-emp-credor').value = ''; document.getElementById('add-emp-desc').value = '';
+            }
+        }
+        function removerEmprestimo(id) { emprestimos = emprestimos.filter(e => e.id !== id); renderEmprestimos(); calcularTudo(); showToast("Empréstimo removido."); }
+
+        // ===================== DESPESAS =====================
+        function renderDespesas() {
+            const container = document.getElementById('lista-despesas');
+            container.innerHTML = '';
+            let totalMensal = 0;
+            const categorias = {};
+            despesas.forEach(d => {
+                totalMensal += d.valor;
+                categorias[d.categoria] = (categorias[d.categoria] || 0) + d.valor;
+                container.innerHTML += `
+                    <div class="flex justify-between items-center bg-slate-950 p-3 rounded-lg border border-slate-800 hover:border-slate-700 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs ${d.recorrente ? 'bg-emerald-500/10 text-emerald-400' : 'bg-amber-500/10 text-amber-400'} px-2 py-0.5 rounded font-semibold">${d.recorrente ? 'Recorrente' : 'Única'}</span>
+                            <div>
+                                <span class="font-bold text-slate-200 text-sm">${d.desc}</span>
+                                <span class="text-[10px] text-slate-500 block">${d.categoria} | Venc: dia ${d.vencimento}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="font-bold text-slate-200">${formatMoney(d.valor)}</span>
+                            <button onclick="removerDespesa(${d.id})" class="text-rose-500 hover:text-rose-400 p-1.5 bg-rose-500/10 rounded hover:bg-rose-500/20 transition-colors"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>`;
+            });
+            document.getElementById('res-despesa-mensal').innerText = formatMoney(totalMensal);
+            document.getElementById('res-despesa-diario').innerText = formatMoney(totalMensal / 30);
+
+            let catHTML = '';
+            for (const [cat, val] of Object.entries(categorias)) {
+                catHTML += `<div class="flex justify-between text-slate-400"><span>${cat}</span><span class="font-bold text-slate-200">${formatMoney(val)}</span></div>`;
+            }
+            document.getElementById('res-despesa-categorias').innerHTML = catHTML || '<span class="text-slate-600 text-xs">Nenhuma categoria.</span>';
+        }
+        function salvarDespesa() {
+            const desc = document.getElementById('add-desp-desc').value;
+            if (desc) {
+                despesas.push({ id: Date.now(), desc, categoria: document.getElementById('add-desp-cat').value, valor: parseFloat(document.getElementById('add-desp-valor').value)||0, vencimento: parseInt(document.getElementById('add-desp-venc').value)||15, recorrente: document.getElementById('add-desp-recorrente').value === 'true' });
+                renderDespesas(); calcularTudo(); closeModal('modal-despesa'); showToast("Despesa lançada!");
+                document.getElementById('add-desp-desc').value = '';
+            }
+        }
+        function removerDespesa(id) { despesas = despesas.filter(d => d.id !== id); renderDespesas(); calcularTudo(); showToast("Despesa removida."); }
+
+        // ===================== BOOTSTRAP =====================
+        window.onload = function() {
+            // Não inicializa nada até autenticar
+        };
+    </script>
+</body>
+</html>
